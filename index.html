@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Photo Dots Gallery</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #000;
+            font-family: Arial, sans-serif;
+        }
+
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #background.active {
+            opacity: 0.85;
+        }
+
+        .dot {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            background-color: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 20;
+            transform: translate(-50%, -50%);
+            transition: all 0.2s ease;
+        }
+
+        .dot.active {
+            border-radius: 0;
+            width: 14px;
+            height: 10px;
+        }
+
+        .info-text {
+            position: absolute;
+            color: #f5f3f3;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 25;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .info-text.visible {
+            opacity: 1;
+        }
+
+        #webcam {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 160px;
+            height: 120px;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            z-index: 40;
+            display: none;
+            visibility: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="container">
+        <div id="background"></div>
+        <video id="webcam" autoplay playsinline></video>
+    </div>
+    <script>
+        var photos = [
+            {
+                id: 1,
+                image: 'IMG_3762.JPG',
+                info: {
+                    time: '2025-12-17 11:32',
+                    location: '동안구 관양동 관양현대 아파트 1동',
+                    description: '잔뜩 얽힌 호스와 파이프'
+                }
+            },
+            {
+                id: 2,
+                image: 'IMG_3763.JPG',
+                info: {
+                    time: '2025-12-17 11:35',
+                    location: '동안구 관양동 관양현대 아파트 앞 담장',
+                    description: '아침 풍경'
+                }
+            },
+            {
+                id: 3,
+                image: 'IMG_3777.JPG',
+                info: {
+                    time: '2025-12-17 11:43',
+                    location: '동안구 관양동 관평로의 한 빌라',
+                    description: '시멘트로 막혀있는 철제 문'
+                }
+            },
+            {
+                id: 4,
+                image: 'IMG_3778.JPG',
+                info: {
+                    time: '2025-12-17 11:45',
+                    location: '동안구 관양동 관평로의 한 빌라',
+                    description: '글씨가 떨어져 이름을 알 수 없는 빌라'
+                }
+            },
+            {
+                id: 5,
+                image: 'IMG_3780.JPG',
+                info: {
+                    time: '2025-12-17 11:48',
+                    location: '동안구 관양동 관평로',
+                    description: '주차장 입구의 삼각형 시멘트 단'
+                }
+            },
+            {
+                id: 6,
+                image: 'IMG_3783.JPG',
+                info: {
+                    time: '2025-12-17 11:50',
+                    location: '동안구 관양동 일동로의 한 빌라',
+                    description: '남겨진 ㅊ'
+                }
+            },
+            {
+                id: 7,
+                image: 'IMG_3784.JPG',
+                info: {
+                    time: '2025-12-17 11:51',
+                    location: '동안구 관양동 일동로의 한 빌라',
+                    description: '베란다에 연장된 빨래건조대'
+                }
+            },
+            {
+                id: 8,
+                image: 'IMG_3787.JPG',
+                info: {
+                    time: '2025-12-17 11:54',
+                    location: '동안구 관양동 관평로의 한 빌라',
+                    description: '열릴 수 없는 무용 문'
+                }
+            },
+            {
+                id: 9,
+                image: 'IMG_3788.JPG',
+                info: {
+                    time: '2025-12-17 11:57',
+                    location: '동안구 관양동 관평로의 한 빌라',
+                    description: '세 개의 네모난 무언가가 붙어있다 떼어진 흔적'
+                }
+            },
+            {
+                id: 10,
+                image: 'IMG_3789.JPG',
+                info: {
+                    time: '2025-12-17 11:58',
+                    location: '동안구 관양동 관평로',
+                    description: '빌라와 빌라 사이 작은 구역의 정원'
+                }
+            },
+            {
+                id: 11,
+                image: 'IMG_3795.JPG',
+                info: {
+                    time: '2025-12-17 12:00',
+                    location: '동안구 관양동 관평로의 한 빌라',
+                    description: '시멘트로 막혀있는 철제 문 유형(2)'
+                }
+            },
+            {
+                id: 12,
+                image: 'IMG_3796.JPG',
+                info: {
+                    time: '2025-12-17 12:02',
+                    location: '동안구 관양동 일동로',
+                    description: '빌라 앞 1/2 크기의 주차구역'
+                }
+            },
+            {
+                id: 13,
+                image: 'IMG_3802.JPG',
+                info: {
+                    time: '2025-12-17 12:03',
+                    location: '동안구 관양동 관평로 관양공원 길목',
+                    description: '계단 양옆에 위치한 돌 두 개'
+                }
+            },
+            {
+                id: 14,
+                image: 'IMG_3804.JPG',
+                info: {
+                    time: '2025-12-17 12:05',
+                    location: '동안구 관양동 관평로의 한 주택',
+                    description: '건조되고 있는 수건'
+                }
+            },
+            {
+                id: 15,
+                image: 'IMG_3808.JPG',
+                info: {
+                    time: '2025-12-17 12:06',
+                    location: '동안구 관양동 관평로의 한 주택',
+                    description: '계단 틈에 맞춰 수납된 물건'
+                }
+            },
+            {
+                id: 16,
+                image: 'IMG_3809.JPG',
+                info: {
+                    time: '2025-12-17 12:08',
+                    location: '동안구 관양동 관평로',
+                    description: '담장의 빈 공간, 크기에 딱 맞는 물건이 있었던 것 같다.'
+                }
+            },
+            {
+                id: 17,
+                image: 'IMG_3811.JPG',
+                info: {
+                    time: '2025-12-17 12:10',
+                    location: '동안구 관양동 관평로 빌라 앞',
+                    description: '튀어나온 시멘트 턱. 빌라 입구 앞, 차가 세워지기에도 다소 애매한 공간'
+                }
+            },
+            {
+                id: 18,
+                image: 'IMG_3812.JPG',
+                info: {
+                    time: '2025-12-17 12:10',
+                    location: '동안구 관양동 관평로 빌라 앞',
+                    description: '골든 3차. 손으로 시멘트를 긁어 쓰여진 것 같다.'
+                }
+            },
+            {
+                id: 19,
+                image: 'IMG_3815.JPG',
+                info: {
+                    time: '2025-12-17 12:12',
+                    location: '동안구 관양동 관평로',
+                    description: '구멍, 구멍, 무언가'
+                }
+            },
+            {
+                id: 20,
+                image: 'IMG_3816.JPG',
+                info: {
+                    time: '2025-12-17 12:14',
+                    location: '동안구 관양동 관평로',
+                    description: '새로운 벽돌로 채워진, 혹은 막아둔 구멍 '
+                }
+            },
+            {
+                id: 21,
+                image: 'IMG_3817.JPG',
+                info: {
+                    time: '2025-12-17 12:17',
+                    location: '동안구 관양동 관평로의 한 주택',
+                    description: '물이 담장 밖으로 흐를 수 있도록 달아둔 임시구조물. 엉성해 보이지만 꽤나 훌륭한 아이디어다.'
+                }
+            },
+            {
+                id: 22,
+                image: 'IMG_3821.JPG',
+                info: {
+                    time: '2025-12-17 12:20',
+                    location: '동안구 관양동 관평로',
+                    description: '창살이 모양에 맞춰지기 위해 조금씩 삐뚤어져있다. 아래에는 완벽한 통 수납공간이 있다.'
+                }
+            },
+            {
+                id: 23,
+                image: 'IMG_3823.JPG',
+                info: {
+                    time: '2025-12-17 12:21',
+                    location: '동안구 관양동 관평로',
+                    description: '시멘트 사이 나무 한 그루를 위한 최소한의 공간'
+                }
+            },
+            {
+                id: 24,
+                image: 'IMG_3827.JPG',
+                info: {
+                    time: '2025-12-17 12:24',
+                    location: '동안구 관양동 관평로',
+                    description: '깃발을 달아두기 위한 구조물이었던 것 같다.'
+                }
+            },
+            {
+                id: 25,
+                image: 'IMG_5420.JPG',
+                info: {
+                    time: '2025-05-28 22:34',
+                    location: '학의천',
+                    description: '학의천 가운데에 위치한 맨홀'
+                }
+            },
+            {
+                id: 26,
+                image: 'IMG_5575.JPG',
+                info: {
+                    time: '2025-05-30 21:35',
+                    location: '동안구 관양동 관평로 고려랭면 앞',
+                    description: '며칠 동안 지워지지 않는 흔적'
+                }
+            }
+        ];
+        var dotPositions = [
+            { x: 79, y: 43 },
+            { x: 76, y: 42 },
+            { x: 52, y: 36 },
+            { x: 50, y: 34 },
+            { x: 47, y: 35 },
+            { x: 46, y: 32 },
+            { x: 41, y: 27 },
+            { x: 40, y: 25 },
+            { x: 41, y: 22 },
+            { x: 44, y: 23 },
+            { x: 46, y: 18 },
+            { x: 48, y: 20 },
+            { x: 54, y: 22 },
+            { x: 57, y: 19 },
+            { x: 58, y: 17 },
+            { x: 59, y: 23 },
+            { x: 63, y: 20 },
+            { x: 63, y: 23 },
+            { x: 67, y: 16 },
+            { x: 68, y: 19 },
+            { x: 69, y: 20 },
+            { x: 71, y: 23 },
+            { x: 73, y: 19 },
+            { x: 75, y: 21 },
+            { x: 88, y: 29 },
+            { x: 77, y: 33 }
+        ];
+        var container = document.getElementById('container');
+        var background = document.getElementById('background');
+        var webcam = document.getElementById('webcam');
+        var currentPhoto = null;
+        var gazeTimer = null;
+        var gazeStartTime = null;
+        var isGazing = false;
+        var faceDetectionInterval = null;
+        var stream = null;
+        var activeDot = null;
+        var activeInfoText = null;
+        dotPositions.forEach(function (pos, index) {
+            if (index < photos.length) {
+                var dot = document.createElement('div');
+                dot.className = 'dot';
+                dot.style.left = pos.x + '%';
+                dot.style.top = pos.y + '%';
+                var infoText = document.createElement('div');
+                infoText.className = 'info-text';
+                container.appendChild(infoText);
+                dot.addEventListener('click', function () {
+                    handleDotClick(index, dot, infoText, pos);
+                });
+                container.appendChild(dot);
+                if (index === 0) {
+                    activeDot = dot;
+                    activeInfoText = infoText;
+                    dot.classList.add('active');
+                    updateInfoPosition(infoText, pos, photos[0]);
+                }
+            }
+        });
+        currentPhoto = photos[0];
+        background.style.backgroundImage = 'url(' + currentPhoto.image + ')';
+        background.classList.add('active');
+        startWebcam();
+        function updateInfoPosition(infoText, pos, photo) {
+            var infoString = photo.info.time + ' / ' + photo.info.location + ' / ' + photo.info.description;
+            infoText.textContent = infoString;
+            infoText.style.left = pos.x + '%';
+            infoText.style.top = pos.y + '%';
+            infoText.style.transform = 'translate(20px, -50%)';
+        }
+        function startWebcam() {
+            navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: 640,
+                    height: 480,
+                    facingMode: 'user'
+                }
+            })
+                .then(function (mediaStream) {
+                    stream = mediaStream;
+                    webcam.srcObject = mediaStream;
+                    webcam.style.display = 'block';
+                    startFaceDetection();
+                })
+                .catch(function (err) {
+                    alert('웹캠 접근 권한이 필요합니다: ' + err.message);
+                });
+        }
+        function startFaceDetection() {
+            var canvas = document.createElement('canvas');
+            var ctx = canvas.getContext('2d');
+            faceDetectionInterval = setInterval(function () {
+                if (webcam.readyState === webcam.HAVE_ENOUGH_DATA) {
+                    canvas.width = webcam.videoWidth;
+                    canvas.height = webcam.videoHeight;
+                    ctx.drawImage(webcam, 0, 0);
+                    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    var hasFace = detectFaceSimple(imageData);
+                    if (hasFace) {
+                        handleGazeDetected();
+                    } else {
+                        handleGazeLost();
+                    }
+                }
+            }, 500);
+        }
+        function detectFaceSimple(imageData) {
+            var data = imageData.data;
+            var width = imageData.width;
+            var height = imageData.height;
+            var centerX = Math.floor(width / 2);
+            var centerY = Math.floor(height / 2);
+            var sampleSize = 50;
+            var skinPixels = 0;
+            var totalSamples = 0;
+            for (var y = centerY - sampleSize; y < centerY + sampleSize; y += 5) {
+                for (var x = centerX - sampleSize; x < centerX + sampleSize; x += 5) {
+                    if (y >= 0 && y < height && x >= 0 && x < width) {
+                        var i = (y * width + x) * 4;
+                        var r = data[i];
+                        var g = data[i + 1];
+                        var b = data[i + 2];
+                        if (r > 60 && g > 40 && b > 20 &&
+                            r > b && r > g &&
+                            Math.abs(r - g) > 15) {
+                            skinPixels++;
+                        }
+                        totalSamples++;
+                    }
+                }
+            }
+            var skinRatio = skinPixels / totalSamples;
+            return skinRatio > 0.15;
+        }
+        function handleGazeDetected() {
+            if (!isGazing && currentPhoto) {
+                isGazing = true;
+                gazeStartTime = Date.now();
+                gazeTimer = setTimeout(function () {
+                    showInfo();
+                }, 5000);
+            }
+        }
+        function handleGazeLost() {
+            if (isGazing) {
+                isGazing = false;
+                gazeStartTime = null;
+                if (gazeTimer) {
+                    clearTimeout(gazeTimer);
+                }
+                hideInfo();
+            }
+        }
+        function handleDotClick(photoIndex, dotElement, infoText, pos) {
+            if (activeDot) {
+                activeDot.classList.remove('active');
+            }
+            if (activeInfoText) {
+                activeInfoText.classList.remove('visible');
+            }
+            activeDot = dotElement;
+            activeInfoText = infoText;
+            dotElement.classList.add('active');
+            currentPhoto = photos[photoIndex];
+            background.style.backgroundImage = 'url(' + currentPhoto.image + ')';
+            background.classList.add('active');
+            updateInfoPosition(infoText, pos, currentPhoto);
+            hideInfo();
+            handleGazeLost();
+        }
+        function showInfo() {
+            if (!activeInfoText) return;
+            activeInfoText.classList.add('visible');
+        }
+        function hideInfo() {
+            if (activeInfoText) {
+                activeInfoText.classList.remove('visible');
+            }
+        }
+        window.addEventListener('beforeunload', function () {
+            if (stream) {
+                stream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+            }
+            if (faceDetectionInterval) {
+                clearInterval(faceDetectionInterval);
+            }
+        });
+    </script>
+</body>
+
+</html>
